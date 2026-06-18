@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chrome Dino: Neon Evolution</title>
+    
+    <!-- Meta Descriptions for SEO -->
+    <meta name="description" content="Play the ultimate Neon Dino game with progressive difficulty, day/night cycles, dynamic particles, retro synthesizer sound effects, and custom visual themes. Playable on desktop and mobile.">
+    <meta name="keywords" content="Dino Game, Chrome Dino, T-Rex Runner, Neon Game, HTML5 Game, Browser Game, Offline Game">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- Styling -->
+    <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Canvas for Game World Rendering -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Heads Up Display (HUD) -->
+        <div id="hud" class="hud-layer hidden">
+            <div class="hud-left">
+                <span id="level-display" class="hud-item">LEVEL 01</span>
+                <span id="multiplier-display" class="hud-item hidden">2x MULTIPLIER</span>
+                <span id="shield-display" class="hud-item shield-active hidden">SHIELD ACTIVE</span>
+            </div>
+            <div class="hud-right">
+                <span class="hud-item score-label">HI <span id="high-score-val">00000</span></span>
+                <span class="hud-item score-label">SCORE <span id="score-val">00000</span></span>
+            </div>
+        </div>
+
+        <!-- Start / Main Menu Screen -->
+        <div id="start-screen" class="overlay-screen active">
+            <div class="glass-card">
+                <h1 class="game-title">NEON DINO</h1>
+                <p class="game-subtitle">Evolution Runner</p>
+                
+                <div class="menu-section">
+                    <button id="start-btn" class="btn btn-primary btn-glow">START MISSION</button>
+                </div>
+
+                <div class="menu-section">
+                    <label class="section-label">Select Visual Theme</label>
+                    <div class="theme-selector">
+                        <button class="theme-btn active" data-theme="cyberpunk">CYBERPUNK</button>
+                        <button class="theme-btn" data-theme="sunset">SUNSET</button>
+                        <button class="theme-btn" data-theme="classic">CLASSIC</button>
+                    </div>
+                </div>
+
+                <div class="menu-section">
+                    <button id="settings-btn" class="btn btn-secondary">SETTINGS & CONTROLS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pause Overlay Screen -->
+        <div id="pause-screen" class="overlay-screen hidden">
+            <div class="glass-card">
+                <h2>MISSION PAUSED</h2>
+                <p>Take a breath, Dino.</p>
+                
+                <div class="menu-section button-grid">
+                    <button id="resume-btn" class="btn btn-primary">RESUME</button>
+                    <button id="restart-pause-btn" class="btn btn-secondary">RESTART</button>
+                </div>
+
+                <div class="menu-section">
+                    <button id="settings-pause-btn" class="btn btn-secondary">SETTINGS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <div class="glass-card game-over-card">
+                <h2 class="game-over-title">MISSION FAILED</h2>
+                
+                <div class="results-container">
+                    <div class="result-box">
+                        <span class="result-label">FINAL SCORE</span>
+                        <span id="final-score" class="result-value">0</span>
+                    </div>
+                    <div class="result-box">
+                        <span class="result-label">HIGH SCORE</span>
+                        <span id="final-highscore" class="result-value">0</span>
+                    </div>
+                </div>
+
+                <div id="new-high-score-banner" class="hidden pulse-text">NEW HIGH SCORE!</div>
+
+                <div class="menu-section">
+                    <button id="restart-btn" class="btn btn-primary btn-glow">RESTART ENGINE</button>
+                </div>
+                
+                <div class="menu-section">
+                    <button id="menu-btn" class="btn btn-secondary">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal (Overlays above whatever screen is active) -->
+        <div id="settings-modal" class="overlay-screen hidden">
+            <div class="glass-card modal-card">
+                <h2>CONFIGURATION</h2>
+                
+                <div class="settings-group">
+                    <div class="setting-row">
+                        <label for="music-toggle">Background Synth Music</label>
+                        <input type="checkbox" id="music-toggle" checked>
+                    </div>
+                    <div class="setting-row">
+                        <label for="music-volume">Music Volume</label>
+                        <input type="range" id="music-volume" min="0" max="100" value="40">
+                    </div>
+                    
+                    <hr class="separator">
+
+                    <div class="setting-row">
+                        <label for="sfx-toggle">Sound Effects (SFX)</label>
+                        <input type="checkbox" id="sfx-toggle" checked>
+                    </div>
+                    <div class="setting-row">
+                        <label for="sfx-volume">SFX Volume</label>
+                        <input type="range" id="sfx-volume" min="0" max="100" value="60">
+                    </div>
+                </div>
+
+                <div class="controls-guide">
+                    <h3>CONTROLS</h3>
+                    <div class="controls-grid">
+                        <div class="control-key">SPACE / UP ARROW / TAP</div>
+                        <div class="control-desc">Jump / Start</div>
+                        <div class="control-key">DOWN ARROW / SWIPE DOWN</div>
+                        <div class="control-desc">Duck (Slide)</div>
+                        <div class="control-key">ESC / P</div>
+                        <div class="control-desc">Pause / Resume</div>
+                    </div>
+                </div>
+
+                <button id="close-settings-btn" class="btn btn-primary">SAVE & CLOSE</button>
+            </div>
+        </div>
+
+        <!-- Mobile-only quick buttons overlay (visible on mobile touch devices only) -->
+        <div id="mobile-controls" class="hidden">
+            <button id="mobile-jump" class="mobile-action-btn">JUMP</button>
+            <button id="mobile-duck" class="mobile-action-btn">DUCK</button>
+        </div>
+    </div>
+
+    <!-- Scripts loaded in order -->
+    <script src="src/audio.js"></script>
+    <script src="src/particles.js"></script>
+    <script src="src/weather.js"></script>
+    <script src="src/game.js"></script>
+</body>
+</html>

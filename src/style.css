@@ -1,0 +1,984 @@
+/* Reset & Base Styles */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+:root {
+    --bg-dark: #070714;
+    --font-ui: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-retro: 'Press Start 2P', monospace;
+    
+    /* Cyberpunk Theme Colors */
+    --neon-cyan: #00f3ff;
+    --neon-pink: #ff007f;
+    --neon-green: #39ff14;
+    --neon-yellow: #ffe600;
+    --card-bg-cyber: rgba(13, 13, 33, 0.75);
+    --card-border-cyber: rgba(0, 243, 255, 0.3);
+    --btn-primary-cyber: linear-gradient(135deg, #ff007f, #7b2cbf);
+    
+    /* Sunset Theme Colors */
+    --sunset-orange: #ff7e5f;
+    --sunset-gold: #feb47b;
+    --sunset-purple: #7b2cbf;
+    --card-bg-sunset: rgba(30, 16, 50, 0.75);
+    --card-border-sunset: rgba(255, 126, 95, 0.3);
+    --btn-primary-sunset: linear-gradient(135deg, #ff7e5f, #feb47b);
+
+    /* Classic Theme Colors */
+    --classic-black: #222222;
+    --classic-white: #f7f7f7;
+    --card-bg-classic: rgba(240, 240, 240, 0.95);
+    --card-border-classic: #222222;
+    --btn-primary-classic: #222222;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-dark);
+    font-family: var(--font-ui);
+    color: #ffffff;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none; /* Disables double tap zoom and panning */
+}
+
+/* Primary Game Layout Container */
+#game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1200px;
+    max-height: 675px; /* 16:9 Aspect Ratio */
+    background: #000000;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 243, 255, 0.15);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: box-shadow 0.5s ease, border-color 0.5s ease;
+}
+
+/* Theme shifts for the container border */
+#game-container.theme-cyberpunk {
+    border-color: rgba(0, 243, 255, 0.2);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 243, 255, 0.15);
+}
+#game-container.theme-sunset {
+    border-color: rgba(255, 126, 95, 0.2);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 126, 95, 0.15);
+}
+#game-container.theme-classic {
+    border-color: #222222;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    border-radius: 4px;
+}
+
+/* Game Canvas */
+#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+}
+
+/* HUD Overlay */
+.hud-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none; /* Pass events to canvas */
+    z-index: 10;
+}
+
+.hud-left, .hud-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.hud-item {
+    font-family: var(--font-retro);
+    font-size: 14px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    letter-spacing: 1px;
+}
+
+#level-display {
+    color: var(--neon-cyan);
+    font-size: 16px;
+}
+
+.theme-sunset #level-display {
+    color: var(--sunset-gold);
+}
+
+.theme-classic #level-display {
+    color: var(--classic-black);
+}
+
+#multiplier-display {
+    color: var(--neon-yellow);
+    background: rgba(255, 230, 0, 0.2);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    align-self: flex-start;
+}
+
+.shield-active {
+    color: var(--neon-green) !important;
+    background: rgba(57, 255, 20, 0.15);
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    align-self: flex-start;
+    animation: pulse-border 1.5s infinite alternate;
+}
+
+.score-label {
+    font-family: var(--font-retro);
+    font-size: 16px;
+    color: #ffffff;
+    text-align: right;
+}
+
+.theme-classic .score-label {
+    color: var(--classic-black);
+    text-shadow: none;
+}
+
+.score-label span {
+    font-weight: 800;
+}
+
+/* Overlay Screen Controllers */
+.overlay-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(5, 5, 15, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 20;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.overlay-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Glassmorphism Card System */
+.glass-card {
+    background: var(--card-bg-cyber);
+    border: 1px solid var(--card-border-cyber);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border-radius: 20px;
+    padding: 40px;
+    width: 90%;
+    max-width: 480px;
+    text-align: center;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 243, 255, 0.05);
+    transform: translateY(0);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.theme-sunset .glass-card {
+    background: var(--card-bg-sunset);
+    border-color: var(--card-border-sunset);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 126, 95, 0.05);
+}
+
+.theme-classic .glass-card {
+    background: var(--card-bg-classic);
+    border: 3px solid var(--card-border-classic);
+    border-radius: 4px;
+    color: var(--classic-black);
+    box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.8);
+    backdrop-filter: none;
+}
+
+.overlay-screen.hidden .glass-card {
+    transform: translateY(30px);
+}
+
+/* Typography Inside Overlays */
+.game-title {
+    font-family: var(--font-retro);
+    font-size: 38px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+    animation: title-pulse 2s infinite alternate;
+}
+
+.theme-sunset .game-title {
+    background: linear-gradient(135deg, var(--sunset-orange), var(--sunset-gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.theme-classic .game-title {
+    font-size: 32px;
+    background: none;
+    -webkit-background-clip: unset;
+    -webkit-text-fill-color: unset;
+    color: var(--classic-black);
+    font-weight: bold;
+    animation: none;
+}
+
+.game-subtitle {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 8px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 30px;
+    margin-left: 8px; /* Compensate for letter spacing alignment */
+}
+
+.theme-classic .game-subtitle {
+    color: var(--classic-black);
+    font-family: var(--font-retro);
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    font-family: var(--font-retro);
+    font-size: 22px;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+    color: #ffffff;
+}
+
+.theme-classic h2 {
+    color: var(--classic-black);
+    font-size: 18px;
+}
+
+.glass-card p {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 25px;
+}
+
+.theme-classic .glass-card p {
+    color: #555555;
+    font-weight: 600;
+}
+
+/* Sections & Controls */
+.menu-section {
+    margin-bottom: 24px;
+}
+
+.menu-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 12px;
+}
+
+.theme-classic .section-label {
+    color: #666666;
+    font-family: var(--font-retro);
+    font-size: 9px;
+}
+
+/* Buttons Styling */
+.btn {
+    display: inline-block;
+    width: 100%;
+    padding: 16px 28px;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+}
+
+.btn-primary {
+    background: var(--btn-primary-cyber);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(255, 0, 127, 0.3);
+}
+
+.theme-sunset .btn-primary {
+    background: var(--btn-primary-sunset);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(255, 126, 95, 0.3);
+}
+
+.theme-classic .btn-primary {
+    background: var(--classic-black);
+    color: var(--classic-white);
+    font-family: var(--font-retro);
+    border-radius: 0;
+    border: 3px solid var(--classic-black);
+    box-shadow: 4px 4px 0px #888888;
+    font-size: 13px;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+/* Neon Glow Animation for Start Button */
+.btn-glow {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-glow::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+    transform: rotate(45deg);
+    transition: all 0.5s;
+    animation: shine 4s infinite ease-in-out;
+}
+
+.theme-cyberpunk .btn-glow:hover {
+    box-shadow: 0 0 25px var(--neon-pink), 0 0 10px var(--neon-cyan);
+}
+
+.theme-sunset .btn-glow:hover {
+    box-shadow: 0 0 25px var(--sunset-orange), 0 0 10px var(--sunset-gold);
+}
+
+.theme-classic .btn-glow:hover {
+    box-shadow: none;
+    background: #444444;
+    border-color: #444444;
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.theme-classic .btn-secondary {
+    background: var(--classic-white);
+    color: var(--classic-black);
+    border: 3px solid var(--classic-black);
+    font-family: var(--font-retro);
+    border-radius: 0;
+    box-shadow: 4px 4px 0px #cccccc;
+    font-size: 12px;
+}
+
+.theme-classic .btn-secondary:hover {
+    background: #e2e2e2;
+}
+
+/* Button Grids */
+.button-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+/* Theme Selector Control */
+.theme-selector {
+    display: flex;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.theme-btn {
+    flex: 1;
+    padding: 10px 5px;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+}
+
+.theme-btn.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.theme-cyberpunk .theme-btn.active {
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    background: rgba(0, 243, 255, 0.15);
+}
+
+.theme-sunset .theme-btn.active {
+    border: 1px solid var(--sunset-orange);
+    color: var(--sunset-orange);
+    background: rgba(255, 126, 95, 0.15);
+}
+
+.theme-classic .theme-selector {
+    border: 3px solid var(--classic-black);
+    border-radius: 0;
+    background: var(--classic-white);
+}
+
+.theme-classic .theme-btn {
+    font-family: var(--font-retro);
+    font-size: 8px;
+    border-radius: 0;
+    color: #777777;
+}
+
+.theme-classic .theme-btn.active {
+    background: var(--classic-black);
+    color: var(--classic-white);
+    box-shadow: none;
+}
+
+/* Modal configuration box */
+.modal-card {
+    max-width: 440px;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.settings-group {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.theme-classic .settings-group {
+    background: transparent;
+    border: 2px dashed var(--classic-black);
+    border-radius: 0;
+}
+
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.setting-row:last-child {
+    margin-bottom: 0;
+}
+
+.setting-row label {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.theme-classic .setting-row label {
+    color: var(--classic-black);
+    font-family: var(--font-retro);
+    font-size: 9px;
+}
+
+/* Custom checkbox switch styling */
+input[type="checkbox"] {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.15);
+    outline: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+input[type="checkbox"]:checked {
+    background: var(--neon-cyan);
+}
+
+.theme-sunset input[type="checkbox"]:checked {
+    background: var(--sunset-orange);
+}
+
+.theme-classic input[type="checkbox"] {
+    width: 38px;
+    height: 20px;
+    border: 2px solid var(--classic-black);
+    background: var(--classic-white);
+    border-radius: 0;
+}
+
+.theme-classic input[type="checkbox"]:checked {
+    background: var(--classic-black);
+}
+
+input[type="checkbox"]::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: #ffffff;
+    border-radius: 10px;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-classic input[type="checkbox"]::before {
+    width: 12px;
+    height: 12px;
+    background: var(--classic-black);
+    border-radius: 0;
+    top: 2px;
+    left: 2px;
+}
+
+.theme-classic input[type="checkbox"]:checked::before {
+    background: var(--classic-white);
+}
+
+input[type="checkbox"]:checked::before {
+    transform: translateX(20px);
+}
+
+.theme-classic input[type="checkbox"]:checked::before {
+    transform: translateX(18px);
+}
+
+/* Custom Slider inputs */
+input[type="range"] {
+    width: 120px;
+    height: 6px;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+    transition: background 0.2s;
+}
+
+.theme-cyberpunk input[type="range"]::-webkit-slider-thumb {
+    background: var(--neon-cyan);
+}
+
+.theme-sunset input[type="range"]::-webkit-slider-thumb {
+    background: var(--sunset-gold);
+}
+
+.theme-classic input[type="range"] {
+    border: 2px solid var(--classic-black);
+    background: var(--classic-white);
+    border-radius: 0;
+    height: 10px;
+}
+
+.theme-classic input[type="range"]::-webkit-slider-thumb {
+    border-radius: 0;
+    width: 10px;
+    height: 14px;
+    background: var(--classic-black);
+    border: 1px solid var(--classic-white);
+    box-shadow: none;
+}
+
+.separator {
+    border: none;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 15px 0;
+}
+
+.theme-classic .separator {
+    border-top: 2px dashed var(--classic-black);
+    background: transparent;
+}
+
+/* Control Guide overlay */
+.controls-guide {
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.controls-guide h3 {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+}
+
+.theme-classic .controls-guide h3 {
+    color: var(--classic-black);
+    font-family: var(--font-retro);
+    font-size: 9px;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 15px;
+    font-size: 13px;
+}
+
+.theme-classic .controls-grid {
+    font-family: var(--font-retro);
+    font-size: 8px;
+}
+
+.control-key {
+    font-weight: 800;
+    color: var(--neon-cyan);
+    background: rgba(0, 243, 255, 0.1);
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 243, 255, 0.2);
+    text-align: center;
+}
+
+.theme-sunset .control-key {
+    color: var(--sunset-gold);
+    background: rgba(254, 180, 123, 0.1);
+    border-color: rgba(254, 180, 123, 0.2);
+}
+
+.theme-classic .control-key {
+    color: var(--classic-black);
+    background: #dddddd;
+    border: 1px solid var(--classic-black);
+    border-radius: 0;
+    padding: 2px;
+}
+
+.control-desc {
+    color: rgba(255, 255, 255, 0.7);
+    align-self: center;
+}
+
+.theme-classic .control-desc {
+    color: var(--classic-black);
+}
+
+/* Game Over Card Details */
+.game-over-title {
+    font-family: var(--font-retro);
+    font-size: 30px;
+    color: var(--neon-pink);
+    text-shadow: 0 0 10px rgba(255, 0, 127, 0.5);
+    margin-bottom: 25px;
+    animation: error-shake 0.5s infinite;
+}
+
+.theme-sunset .game-over-title {
+    color: var(--sunset-purple);
+    text-shadow: 0 0 10px rgba(123, 44, 191, 0.5);
+}
+
+.theme-classic .game-over-title {
+    color: var(--classic-black);
+    font-size: 24px;
+    text-shadow: none;
+    animation: none;
+}
+
+.results-container {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.theme-classic .results-container {
+    background: transparent;
+    border: 2px solid var(--classic-black);
+    border-radius: 0;
+}
+
+.result-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.result-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.4);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+
+.theme-classic .result-label {
+    font-family: var(--font-retro);
+    font-size: 8px;
+    color: #555555;
+}
+
+.result-value {
+    font-family: var(--font-retro);
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.theme-classic .result-value {
+    color: var(--classic-black);
+    font-size: 18px;
+}
+
+.pulse-text {
+    font-family: var(--font-retro);
+    color: var(--neon-yellow);
+    font-size: 12px;
+    margin-bottom: 25px;
+    letter-spacing: 1px;
+    animation: score-pulse 1s infinite alternate;
+}
+
+.theme-classic .pulse-text {
+    color: var(--classic-black);
+    font-weight: bold;
+    animation: none;
+}
+
+/* Mobile Controls Overlay */
+#mobile-controls {
+    position: absolute;
+    bottom: 25px;
+    width: 100%;
+    padding: 0 30px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none; /* Let clicks pass to buttons specifically */
+    z-index: 15;
+}
+
+.mobile-action-btn {
+    pointer-events: auto; /* Re-enable clicks for buttons */
+    width: 90px;
+    height: 90px;
+    border-radius: 45px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 1px;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    transition: background 0.15s, transform 0.1s;
+}
+
+.mobile-action-btn:active {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(0.92);
+}
+
+.theme-cyberpunk .mobile-action-btn {
+    border-color: rgba(0, 243, 255, 0.4);
+    background: rgba(0, 243, 255, 0.08);
+}
+.theme-cyberpunk .mobile-action-btn:active {
+    background: rgba(0, 243, 255, 0.35);
+}
+
+.theme-sunset .mobile-action-btn {
+    border-color: rgba(255, 126, 95, 0.4);
+    background: rgba(255, 126, 95, 0.08);
+}
+.theme-sunset .mobile-action-btn:active {
+    background: rgba(255, 126, 95, 0.35);
+}
+
+.theme-classic .mobile-action-btn {
+    border-radius: 0;
+    border: 3px solid var(--classic-black);
+    background: var(--classic-white);
+    color: var(--classic-black);
+    font-family: var(--font-retro);
+    font-size: 10px;
+    box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.8);
+}
+.theme-classic .mobile-action-btn:active {
+    box-shadow: 1px 1px 0px rgba(0, 0, 0, 0.8);
+    transform: translate(3px, 3px);
+}
+
+/* Animations */
+@keyframes title-pulse {
+    from {
+        text-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    }
+    to {
+        text-shadow: 0 0 20px rgba(255, 0, 127, 0.4), 0 0 8px rgba(0, 243, 255, 0.3);
+    }
+}
+
+@keyframes score-pulse {
+    from {
+        transform: scale(0.97);
+        text-shadow: 0 0 5px rgba(255, 230, 0, 0.2);
+    }
+    to {
+        transform: scale(1.03);
+        text-shadow: 0 0 15px rgba(255, 230, 0, 0.6);
+    }
+}
+
+@keyframes pulse-border {
+    from {
+        border-color: rgba(57, 255, 20, 0.3);
+        box-shadow: 0 0 5px rgba(57, 255, 20, 0.1);
+    }
+    to {
+        border-color: rgba(57, 255, 20, 0.6);
+        box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+    }
+}
+
+@keyframes shine {
+    0% {
+        left: -100%;
+        transition-property: left;
+    }
+    100% {
+        left: 150%;
+        transition-property: left;
+    }
+}
+
+@keyframes error-shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+    20%, 40%, 60%, 80% { transform: translateX(4px); }
+}
+
+/* Responsive Media Queries */
+@media (max-width: 768px) {
+    #game-container {
+        border-radius: 0;
+        border: none;
+        max-height: 100%;
+        height: 100vh;
+        width: 100vw;
+    }
+
+    .glass-card {
+        padding: 25px;
+    }
+
+    .game-title {
+        font-size: 28px;
+    }
+    
+    .theme-classic .game-title {
+        font-size: 22px;
+    }
+
+    .game-subtitle {
+        font-size: 11px;
+        letter-spacing: 5px;
+        margin-bottom: 20px;
+    }
+
+    .btn {
+        padding: 12px 20px;
+        font-size: 14px;
+    }
+
+    .hud-layer {
+        padding: 12px 20px;
+    }
+
+    .hud-item, .score-label {
+        font-size: 11px;
+    }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+    .glass-card {
+        padding: 15px 30px;
+        max-width: 500px;
+    }
+    .game-subtitle {
+        margin-bottom: 10px;
+    }
+    .menu-section {
+        margin-bottom: 12px;
+    }
+}
