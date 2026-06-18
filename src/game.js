@@ -33,7 +33,7 @@ class Game {
         // Scores
         this.score = 0;
         this.scoreFraction = 0;
-        this.highScore = parseInt(localStorage.getItem('dino_neon_high') || '0', 10);
+        this.highScore = parseInt(localStorage.getItem('dinoHighScore') || '0', 10);
         this.level = 1;
         this.lastLevelUpScore = 0;
 
@@ -105,6 +105,8 @@ class Game {
             mobileControls: document.getElementById('mobile-controls'),
             mobileJump: document.getElementById('mobile-jump'),
             mobileDuck: document.getElementById('mobile-duck'),
+            pauseBtn: document.getElementById('pause-btn'),
+            musicStatusDisplay: document.getElementById('music-status-display'),
             
             // Text results
             finalScore: document.getElementById('final-score'),
@@ -136,6 +138,7 @@ class Game {
         this.dom.musicToggle.addEventListener('change', (e) => {
             window.gameAudio.init();
             window.gameAudio.setMusicEnabled(e.target.checked);
+            this.updateMusicStatusUI();
         });
         this.dom.musicVolume.addEventListener('input', (e) => {
             window.gameAudio.init();
@@ -158,6 +161,17 @@ class Game {
                 this.setTheme(e.target.dataset.theme);
             });
         });
+
+        // Resume AudioContext on first user gesture (Problem 5)
+        const resumeAudio = () => {
+            if (window.gameAudio) {
+                window.gameAudio.init();
+                window.gameAudio.resumeContext();
+                this.updateMusicStatusUI();
+            }
+        };
+        document.addEventListener('click', resumeAudio, { once: true });
+        document.addEventListener('touchstart', resumeAudio, { once: true });
 
         // Touch Control Listeners
         window.addEventListener('touchstart', (e) => {
@@ -189,23 +203,67 @@ class Game {
             }
         }, { passive: true });
 
-        // Mobile Buttons (HUD-Overlay action buttons)
-        this.dom.mobileJump.addEventListener('touchstart', (e) => {
+        // Mobile Buttons (HUD-Overlay action buttons) (Problem 3)
+        const handleJump = (e) => {
             e.preventDefault();
-            this.dino.jump();
-        });
-        this.dom.mobileDuck.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            if (this.gameState === STATE.PLAYING) {
+                this.dino.jump();
+            }
+        };
+
+        const handleDuckStart = (e) => {
             e.preventDefault();
-            this.dino.duck(true);
-        });
-        this.dom.mobileDuck.addEventListener('touchend', (e) => {
+            e.stopPropagation();
+            if (this.gameState === STATE.PLAYING) {
+                this.dino.duck(true);
+            }
+        };
+
+        const handleDuckEnd = (e) => {
             e.preventDefault();
-            this.dino.duck(false);
-        });
+            e.stopPropagation();
+            if (this.gameState === STATE.PLAYING) {
+                this.dino.duck(false);
+            }
+        };
+
+        // Jump button listeners (support touch & mouse)
+        this.dom.mobileJump.addEventListener('touchstart', handleJump);
+        this.dom.mobileJump.addEventListener('mousedown', handleJump);
+
+        // Duck button listeners (support touch & mouse)
+        this.dom.mobileDuck.addEventListener('touchstart', handleDuckStart);
+        this.dom.mobileDuck.addEventListener('mousedown', handleDuckStart);
+        this.dom.mobileDuck.addEventListener('touchend', handleDuckEnd);
+        this.dom.mobileDuck.addEventListener('mouseup', handleDuckEnd);
+        this.dom.mobileDuck.addEventListener('mouseleave', handleDuckEnd);
+
+        // HUD Pause button listeners (Problem 6)
+        const handlePauseClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (this.gameState === STATE.PLAYING) {
+                this.pauseGame();
+            } else if (this.gameState === STATE.PAUSED) {
+                this.resumeGame();
+            }
+        };
+        if (this.dom.pauseBtn) {
+            this.dom.pauseBtn.addEventListener('click', handlePauseClick);
+            this.dom.pauseBtn.addEventListener('touchstart', handlePauseClick);
+        }
 
         // Detect touch capabilities to show mobile panel
         if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
             this.dom.mobileControls.classList.remove('hidden');
+        }
+    }
+
+    updateMusicStatusUI() {
+        if (this.dom.musicStatusDisplay) {
+            const enabled = window.gameAudio && window.gameAudio.musicEnabled;
+            this.dom.musicStatusDisplay.textContent = enabled ? '🔊' : '🔇';
         }
     }
 
@@ -359,9 +417,10 @@ class Game {
             this.activeTheme
         );
 
-        if (this.score > this.highScore) {
+        const isNewHighScore = this.score > this.highScore && this.score > 0;
+        if (isNewHighScore) {
             this.highScore = this.score;
-            localStorage.setItem('dino_neon_high', this.highScore);
+            localStorage.setItem('dinoHighScore', this.highScore);
             this.dom.newHighScoreBanner.classList.remove('hidden');
         } else {
             this.dom.newHighScoreBanner.classList.add('hidden');
@@ -451,11 +510,12 @@ class Game {
                 window.gameParticles.emitLevelUpSparks(this.dino.x + 20, this.dino.y, this.activeTheme);
             }
 
-            // Check level up (every 300 points)
-            const calculatedLevel = Math.floor(this.score / 300) + 1;
+            // Check level up (every 500 points) (Problem 7)
+            const calculatedLevel = Math.floor(this.score / 500) + 1;
             if (calculatedLevel > this.level) {
                 this.level = calculatedLevel;
                 this.dom.levelDisplay.textContent = `LEVEL ${String(this.level).padStart(2, '0')}`;
+                this.gameSpeed = Math.min(this.gameSpeed + 0.5, this.maxSpeed);
             }
 
             this.dom.scoreVal.textContent = String(this.score).padStart(5, '0');
